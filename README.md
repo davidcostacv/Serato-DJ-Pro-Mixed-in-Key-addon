@@ -1,8 +1,16 @@
 # Serato DJ Pro Mixed in Key addon
 
-Key Mixer is a small window that sits on top of Serato DJ Pro. It looks at the song on your deck and shows which songs **from your own library** mix well with it, by key and by tempo. One click finds a song in Serato, and another loads it.
+**Key Mixer helps you mix in key.** It is a small window that sits on top of Serato DJ Pro and tells you which of your own songs sound good after the one on your deck.
 
 ![Key Mixer over Serato DJ Pro](docs/screenshots/glass-serato.jpg)
+
+## What it does
+
+- **Knows what you loaded.** Load a song in Serato and its key and BPM show up by themselves.
+- **Finds what mixes with it.** It goes through your library and lists the songs whose key and tempo fit.
+- **Lets you steer the energy.** Stay in the same key, calm things down, lift them up or change the mood.
+- **Loads the next song.** Press 1 or 2 to load it on that deck, or click its name to select it in Serato and load it from your controller.
+- **Looks after your mix.** It asks before replacing a song that is already on a deck.
 
 ## Why key matters
 
