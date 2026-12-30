@@ -53,6 +53,7 @@ To have it at hand, right-click `Key Mixer.exe` and make a shortcut.
 
    | Box | What it does |
    |---|---|
+   | All keys | Every key below that mixes as it is, closest BPM first. Each song shows its key |
    | Same key | The safest mix |
    | Calmer | One number down, a little less energy |
    | Lifts | One number up, a little more energy |

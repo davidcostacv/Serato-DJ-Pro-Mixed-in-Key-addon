@@ -97,3 +97,20 @@ export function findMatches(songs, current, move, f) {
   const seen = new Set();
   return found.filter(m => !seen.has(m.song.group) && seen.add(m.song.group));
 }
+
+/**
+ * Songs in every key that mixes as it is, closest tempo first. At the same tempo, the safer key wins.
+ * Songs that need a key shift stay out: they clash until someone shifts them.
+ * @param {Song[]} songs @param {Song} current @param {Filters} f @returns {Match[]}
+ */
+export function findInAllKeys(songs, current, f) {
+  const safest = ['same', 'up', 'down', 'flip', 'jump'];
+  const found = movesFrom(current).filter(m => !m.shift)
+    .sort((a, b) => safest.indexOf(a.id) - safest.indexOf(b.id))
+    .flatMap(m => findMatches(songs, current, m, f));
+  // Sorting keeps the order of equals, so the safer key stays ahead. Tiny tempo differences do not count.
+  const step = (/** @type {Match} */ m) => Math.round(Math.abs(m.tempo) * 10);
+  found.sort((a, b) => step(a) - step(b));
+  const seen = new Set();
+  return found.filter(m => !seen.has(m.song.group) && seen.add(m.song.group));
+}

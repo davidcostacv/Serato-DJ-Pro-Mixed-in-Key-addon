@@ -1,4 +1,4 @@
-import { movesFrom, findMatches, NO_CRATE } from '../src/harmony.js';
+import { movesFrom, findMatches, findInAllKeys, NO_CRATE } from '../src/harmony.js';
 import { keyStyle } from './keys.js';
 
 /**
@@ -48,7 +48,7 @@ export function createStrip(root, bridge) {
   function row(m) {
     const notes = [m.semitones ? `${m.semitones > 0 ? '+1' : '−1'} semitone` : '', m.times === 2 ? 'double time' : m.times === 0.5 ? 'half time' : ''].filter(Boolean);
     const { path } = m.song;
-    return `<div class="row${chosen === path ? ' chosen' : ''}" draggable="true" data-path="${esc(path)}">${btn(`select:${path}`, null, `<span class="bpm n">${bpm(m.song.bpm)}</span><span class="cut"><div class="cut">${esc(m.song.title)}</div><div class="cut mute">${esc([...notes, m.song.artist || 'Unknown artist'].join(' · '))}</div>${f.genre ? '' : `<div class="cut tag">${esc(m.song.genres[0])}</div>`}</span><span class="n mute">${percent(m.tempo)}</span>`,
+    return `<div class="row${chosen === path ? ' chosen' : ''}" draggable="true" data-path="${esc(path)}">${btn(`select:${path}`, null, `<span class="bpm n">${bpm(m.song.bpm)}</span><span class="cut"><div class="cut">${esc(m.song.title)}</div><div class="cut mute">${esc([...notes, m.song.artist || 'Unknown artist'].join(' · '))}</div>${f.genre ? '' : `<div class="cut tag">${esc(m.song.genres[0])}</div>`}</span><span class="n fit">${move === 'all' || m.semitones ? `<b style="${keyStyle(m.song)}">${m.song.n + m.song.l}</b>` : ''}<span class="mute">${percent(m.tempo)}</span></span>`,
       `class="pick" title="${esc(`${m.song.title} – ${m.song.artist}`)}"`)}${loadCell(path)}</div>`;
   }
   /** @param {string} path */
@@ -62,21 +62,23 @@ export function createStrip(root, bridge) {
     const own = cur.genres[0], names = f.genre && f.genre !== own ? [own, f.genre] : [own];
     return `<div class="genres">${btn('genre:', !f.genre, 'All')}${names.map(g => `<span class="chip">${btn(`genre:${g}`, f.genre === g, esc(g), `class="cut" title="${esc(`Only songs in ${g}`)}"`)}${f.genre === g ? btn('genre:', null, CROSS, 'class="clear" title="Remove this filter" aria-label="Remove this filter"') : ''}</span>`).join('')}${btn('genres', null, 'Genres ›', 'class="more"')}</div>`;
   }
+  /** Songs for the chosen key button. @param {Song} cur @param {import('../src/harmony.js').Filters} filters */
+  const matches = (cur, filters) => (move === 'all' ? findInAllKeys(songs, cur, filters)
+    : findMatches(songs, cur, movesFrom(cur).find(m => m.id === move) ?? movesFrom(cur)[1], filters));
   function listView() {
     const cur = songOn(deck.follow);
     if (!cur) return `<div class="list"><p class="empty">Play a song in Serato and its matches show up here. You can also choose one with the magnifier.</p></div>`;
-    const moves = movesFrom(cur), all = moves.map(m => findMatches(songs, cur, m, f));
-    const i = Math.max(0, moves.findIndex(m => m.id === move)), found = all[i];
-    const rest = f.range === ANY ? 0 : findMatches(songs, cur, moves[i], { ...f, range: ANY }).length - found.length;
-    return `<div class="moves">${moves.map((m, j) => btn(`move:${m.id}`, i === j, `<b>${m.shift ? '±1' : m.n + m.l}</b><span class="n mute">${all[j].length}</span><i class="mute">${m.label}</i>`, `style="${keyStyle(m)}"`)).join('')}</div>
+    const moves = movesFrom(cur), found = matches(cur, f);
+    const rest = f.range === ANY ? 0 : matches(cur, { ...f, range: ANY }).length - found.length;
+    return `<div class="moves">${btn('move:all', move === 'all', `<b>All keys</b><span class="n mute">${findInAllKeys(songs, cur, f).length}</span><i class="mute">Closest BPM first</i>`, 'class="every" title="Every key that mixes with this song"')}${moves.map(m => btn(`move:${m.id}`, move === m.id, `<b>${m.shift ? '±1' : m.n + m.l}</b><span class="n mute">${findMatches(songs, cur, m, f).length}</span><i class="mute">${m.label}</i>`, `style="${keyStyle(m)}"`)).join('')}</div>
       <div class="filters"><div class="range">${[2, 4, 8, ANY].map(r => btn(`range:${r}`, f.range === r, r === ANY ? 'Any BPM' : `±${r}%`, 'class="n" title="How far the tempo can be"')).join('')}</div>${btn('half', f.halfDouble, '½ 2×', 'title="Include half time and double time"')}</div>${genreBar(cur)}
       <div class="list">${found.slice(0, LIMIT).map(row).join('') || '<p class="empty">No songs here. Try a wider BPM range or another genre.</p>'}${found.length > LIMIT ? `<p class="empty">Closest ${LIMIT} of ${found.length}.</p>` : ''}${rest > 0 ? btn(`range:${ANY}`, null, `Show ${rest} more with a bigger tempo change`, 'class="wider"') : ''}</div>`;
   }
   function genreView() {
     const cur = songOn(deck.follow), m = cur && (movesFrom(cur).find(x => x.id === move) ?? movesFrom(cur)[1]);
     /** @param {string} genre */
-    const count = genre => (cur && m ? findMatches(songs, cur, m, { ...f, genre }).length : 0);
-    const title = m ? `Songs that fit in ${m.shift ? '±1 semitone' : m.n + m.l}` : 'Genres';
+    const count = genre => (cur ? matches(cur, { ...f, genre }).length : 0);
+    const title = move === 'all' ? 'Songs that fit in all keys' : m ? `Songs that fit in ${m.shift ? '±1 semitone' : m.n + m.l}` : 'Genres';
     return `<div class="head">${btn('back', null, '‹ Back', 'class="back"')}<span class="mute">${title}</span></div><div class="list">${['', ...genres].map(g => btn(`genre:${g}`, f.genre === g, `<span class="cut">${esc(g || 'All genres')}</span><span class="n mute">${count(g)}</span>`, 'class="row big"')).join('')}</div>`;
   }
   function render(keep = false) {

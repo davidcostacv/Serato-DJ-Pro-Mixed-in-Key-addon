@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseKey, movesFrom, semitoneTo, tempoTo, findMatches, groupOf, genreOf, sameRecording } from '../src/harmony.js';
+import { parseKey, movesFrom, semitoneTo, tempoTo, findMatches, groupOf, genreOf, sameRecording, findInAllKeys } from '../src/harmony.js';
 
 /** @param {string} key @param {number} bpm @param {string} [title] @param {string} [artist] */
 const song = (key, bpm, title = key + bpm, artist = 'X') => ({
@@ -46,6 +46,14 @@ test('shift finds both neighbours with the right direction', () => {
   const cur = song('Fm', 128);
   const got = findMatches([song('Em', 128), song('F#m', 128), song('Gm', 128)], cur, move('shift', cur), all);
   assert.deepEqual(got.map(m => [m.song.n, m.semitones]), [[9, 1], [11, -1]]);
+});
+test('all keys: closest tempo first, safer key on a tie, no song that needs a key shift', () => {
+  const cur = song('Fm', 100, 'Now');
+  const lib = [cur, song('Gm', 100, 'jump'), song('Cm', 101, 'up'), song('Fm', 103, 'same'), song('Ab', 100, 'flip'), song('Bbm', 100.02, 'down'),
+    song('Em', 100, 'needs a shift'), song('Dm', 100, 'clashes'), song('Fm', 130, 'too fast')];
+  assert.deepEqual(findInAllKeys(lib, cur, all).map(m => m.song.title), ['down', 'flip', 'jump', 'up', 'same']);
+  const twice = [song('Fm', 103, 'Twin'), { ...song('Cm', 100, 'Twin'), path: 'D:/2.mp3' }];
+  assert.deepEqual(findInAllKeys(twice, cur, all).map(m => m.song.bpm), [100], 'one row per song, the closest one');
 });
 test('another version of a song is not the same recording', () => {
   const a = song('Fm', 100.38, 'No Buses', 'Arctic Monkeys');
