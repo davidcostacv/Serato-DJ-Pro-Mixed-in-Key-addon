@@ -22,28 +22,18 @@ Key Mixer finds those songs for you.
 - Serato DJ Pro 4. It was made and tested with 4.0.10.
 - Songs that Serato has analyzed, so they have a **key** and a **BPM**. Songs without them do not show up.
 - Serato's normal keyboard shortcuts. Key Mixer uses them to find and load songs.
-- [Node.js](https://nodejs.org) 24 or newer, to install it.
 
 A DJ controller is optional.
 
 ## Install
 
-1. Install [Node.js](https://nodejs.org) with its normal options.
-2. On this page, press the green **Code** button, then **Download ZIP**. Right-click the ZIP and choose **Extract All**.
-3. Open the extracted folder, the one with `package.json` in it. Click the address bar, type `cmd` and press Enter. A black window opens.
-4. Type this and press Enter. It downloads what the program needs. A few lines that say `warn` are normal.
+1. **[Download Key Mixer](https://github.com/davidcostacv/Serato-DJ-Pro-Mixed-in-Key-addon/releases/latest)**: under **Assets**, press the file that ends in `windows.zip`.
+2. Right-click the ZIP and choose **Extract All**.
+3. Open the `Key Mixer` folder and double-click `Key Mixer.exe`. Keep all the files together: the program needs them.
 
-   ```
-   npm install
-   ```
+Windows may say it does not know who made this program, because it is not signed. If you trust it, press **More info**, then **Run anyway**. You can also build it yourself from the code, as shown below.
 
-5. Then type this, which makes the program:
-
-   ```
-   npm run build
-   ```
-
-6. Open `dist\Key Mixer-win32-x64\Key Mixer.exe`. To have it at hand, right-click it and make a shortcut.
+To have it at hand, right-click `Key Mixer.exe` and make a shortcut.
 
 ## Your first mix
 
@@ -94,6 +84,10 @@ Key Mixer only reads Serato's files and never writes to them. To find and load s
 
 ## For developers
 
+You need [Node.js](https://nodejs.org) 24 or newer. Download the code, open a terminal in its folder and run:
+
+- `npm install`: first time only. A few lines that say `warn` are normal
+- `npm run build`: makes `dist\Key Mixer-win32-x64\Key Mixer.exe`
 - `npm start`: runs it without building
 - `npm run check`: types, lint and tests
 
