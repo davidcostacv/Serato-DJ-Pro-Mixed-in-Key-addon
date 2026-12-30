@@ -39,7 +39,11 @@
 .genres{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .genres button{background:var(--fill);border-radius:99px;padding:5px 13px;height:32px;font-size:15px;font-weight:600;white-space:nowrap;flex:0 1 auto}
 .genres button:hover{background:var(--hover)}
-.genres button:first-child,.genres .more{flex:none}.genres button:nth-child(2){flex:none;max-width:130px}.genres .more{margin-left:auto;font-weight:400;font-size:14px}
+.genres button:first-child,.genres .more{flex:none}.chip{position:relative;display:flex;min-width:0;flex:0 1 auto}.chip .cut{flex:0 1 auto}
+.chip:nth-child(2){flex:none;max-width:130px}
+.genres .clear{position:absolute;top:-6px;right:-5px;width:18px;height:18px;padding:0;border-radius:50%;display:grid;place-items:center;background:#3a3d46;color:#fff;box-shadow:0 0 0 2px #1b1d23}
+.genres .clear::after{content:"";position:absolute;inset:-4px}
+.genres .clear:hover{background:var(--stop)}.genres .more{margin-left:auto;font-weight:400;font-size:14px}
 .genres [aria-pressed=true]{background:#fff;color:#0b0b0b}
 .tag{font-size:12px;font-weight:600;color:#8fd0ff}
 .wider{width:100%;padding:13px 16px;border-radius:0!important;color:#8fd0ff!important;font-weight:600!important}.wider:hover{background:var(--hover)}

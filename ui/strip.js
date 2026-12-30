@@ -14,6 +14,7 @@ export const bpm = b => String(+b.toFixed(1));
 /** @param {number} p */
 const percent = p => (Math.abs(p) < 0.05 ? '0%' : `${p > 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`);
 const LENS = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>';
+const CROSS = '<svg width="8" height="8" viewBox="0 0 8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m1 1 6 6m0-6-6 6"/></svg>';
 const LIMIT = 150, ANY = 9999;
 const HINT = 'Load on deck 1 or 2, or click a song to find it in Serato.';
 /** @type {Record<string,string>} */
@@ -59,7 +60,7 @@ export function createStrip(root, bridge) {
   /** All, the genre of the song on the deck, the chosen one, and the full list. @param {Song} cur */
   function genreBar(cur) {
     const own = cur.genres[0], names = f.genre && f.genre !== own ? [own, f.genre] : [own];
-    return `<div class="genres">${btn('genre:', !f.genre, 'All')}${names.map(g => btn(`genre:${g}`, f.genre === g, esc(g), `class="cut" title="${esc(`Only songs in ${g}`)}"`)).join('')}${btn('genres', null, 'Genres ›', 'class="more"')}</div>`;
+    return `<div class="genres">${btn('genre:', !f.genre, 'All')}${names.map(g => `<span class="chip">${btn(`genre:${g}`, f.genre === g, esc(g), `class="cut" title="${esc(`Only songs in ${g}`)}"`)}${f.genre === g ? btn('genre:', null, CROSS, 'class="clear" title="Remove this filter" aria-label="Remove this filter"') : ''}</span>`).join('')}${btn('genres', null, 'Genres ›', 'class="more"')}</div>`;
   }
   function listView() {
     const cur = songOn(deck.follow);
