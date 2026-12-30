@@ -4,10 +4,10 @@ import { parseKey, movesFrom, semitoneTo, tempoTo, findMatches, groupOf, genreOf
 
 /** @param {string} key @param {number} bpm @param {string} [title] @param {string} [artist] */
 const song = (key, bpm, title = key + bpm, artist = 'X') => ({
-  id: 1, path: `D:/${title}.mp3`, title, artist, bpm, genre: 0, group: groupOf(title, artist),
+  id: 1, path: `D:/${title}.mp3`, title, artist, bpm, genres: ['House'], group: groupOf(title, artist),
   .../** @type {{n:number,l:'A'|'B'}} */ (parseKey(key)),
 });
-const all = { range: 4, halfDouble: true, genre: -1 };
+const all = { range: 4, halfDouble: true, genre: '' };
 /** @param {string} id @param {ReturnType<typeof song>} cur */
 const move = (id, cur) => /** @type {import('../src/harmony.js').Move} */ (movesFrom(cur).find(m => m.id === id));
 
@@ -54,7 +54,13 @@ test('another version of a song is not the same recording', () => {
   assert.equal(sameRecording(a, song('Ab', 100.38, 'No Buses', 'Arctic Monkeys')), false);
 });
 test('genres group across languages', () => {
-  assert.equal(genreOf('Rap/Hip Hop/Latin Music'), 0);
-  assert.equal(genreOf('Электронная музыка'), 2);
-  assert.equal(genreOf(null), 6);
+  assert.equal(genreOf('Rap/Hip Hop/Latin Music'), 'Latin');
+  assert.equal(genreOf('Reggaeton'), 'Reggaeton');
+  assert.equal(genreOf('Электронная музыка'), 'Electronic');
+  assert.equal(genreOf(null), 'Other');
+});
+test('a genre keeps every song in that crate, also those in two', () => {
+  const cur = song('Fm', 90, 'Now'), a = { ...song('Fm', 90, 'A'), genres: ['Reggaeton'] }, b = { ...song('Fm', 91, 'B'), genres: ['House', 'Reggaeton'] };
+  const lib = [cur, a, b, song('Fm', 92, 'C')];
+  assert.deepEqual(findMatches(lib, cur, move('same', cur), { ...all, genre: 'Reggaeton' }).map(m => m.song.title), ['A', 'B']);
 });

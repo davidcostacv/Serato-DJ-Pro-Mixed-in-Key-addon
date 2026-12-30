@@ -2,7 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseKey, genreOf, groupOf } from './harmony.js';
+import { parseKey, genreOf, groupOf, NO_CRATE } from './harmony.js';
 
 /** @typedef {import('./harmony.js').Song} Song */
 /** @typedef {{deck:1|2,path:string,at:number}} DeckEvent `at` is in milliseconds */
@@ -32,10 +32,38 @@ function driveRoots(db) {
   return roots;
 }
 
+/**
+ * The crates each song is in. DJs sort crates by genre, and the genre tag inside a file is often wrong.
+ * @param {DatabaseSync} db @returns {Map<number,string[]>}
+ */
+function cratesOf(db) {
+  /** @type {Map<number,string[]>} */
+  const crates = new Map();
+  if (!db.prepare("select 1 from sqlite_master where name = 'container_asset'").get()) return crates;
+  const rows = db.prepare(`with recursive crate(id, name) as (
+      select id, name from container where parent_id = (select id from container where name = 'Serato Library root')
+      union select c.id, c.name from container c join crate on c.parent_id = crate.id)
+    select distinct ca.asset_id as song, crate.name as name from crate
+      join location_container lc on lc.container_id = crate.id
+      join container_asset ca on ca.location_container_id = lc.id order by crate.id`).all();
+  for (const r of rows) {
+    const names = crates.get(Number(r.song)) ?? [];
+    if (!names.includes(String(r.name))) names.push(String(r.name));
+    crates.set(Number(r.song), names);
+  }
+  return crates;
+}
+
+/** The crate named like the song's folder goes first. Tags are only for libraries without crates. @param {string[]} crates @param {string} folder @param {string|null} tag @param {boolean} sorted does this library have crates? */
+function genresFor(crates, folder, tag, sorted) {
+  if (!crates.length) return [sorted ? NO_CRATE : genreOf(tag)];
+  return crates.includes(folder) ? [folder, ...crates.filter(c => c !== folder)] : crates;
+}
+
 /** Songs with key and BPM on drives that are connected. @param {string} file @returns {Song[]} */
 export function readLibrary(file) {
   return withDb(file, db => {
-    const roots = driveRoots(db);
+    const roots = driveRoots(db), crates = cratesOf(db);
     /** @type {Song[]} */
     const songs = [];
     const rows = db.prepare(`select id, location_id, portable_id, file_name, name, artist, key, bpm, genre
@@ -48,7 +76,8 @@ export function readLibrary(file) {
       const artist = String(r.artist ?? '').trim();
       songs.push({
         id: Number(r.id), path: root + r.portable_id, title, artist, ...key, bpm: Number(r.bpm),
-        genre: genreOf(/** @type {string|null} */ (r.genre)), group: groupOf(title, artist),
+        genres: genresFor(crates.get(Number(r.id)) ?? [], path.posix.basename(path.posix.dirname(String(r.portable_id))), /** @type {string|null} */ (r.genre), crates.size > 0),
+        group: groupOf(title, artist),
       });
     }
     return songs;

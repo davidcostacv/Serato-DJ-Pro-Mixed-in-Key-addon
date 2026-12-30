@@ -1,4 +1,4 @@
-import { movesFrom, findMatches, GENRES } from '../src/harmony.js';
+import { movesFrom, findMatches, NO_CRATE } from '../src/harmony.js';
 import { keyStyle } from './keys.js';
 
 /**
@@ -14,7 +14,7 @@ export const bpm = b => String(+b.toFixed(1));
 /** @param {number} p */
 const percent = p => (Math.abs(p) < 0.05 ? '0%' : `${p > 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`);
 const LENS = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg>';
-const LIMIT = 150;
+const LIMIT = 150, ANY = 9999;
 const HINT = 'Load on deck 1 or 2, or click a song to find it in Serato.';
 /** @type {Record<string,string>} */
 const FAILED = { 'not-loaded': 'Serato did not load it. It may be locking a deck that is playing.', 'not-found': 'Serato did not show that song. Nothing was loaded.', 'no-focus': 'Serato was not in front. Try again.', busy: 'Still working on the last song.', error: 'Something failed. Nothing was loaded.' };
@@ -24,7 +24,8 @@ export function createStrip(root, bridge) {
   /** @type {Song[]} */ let songs = [];
   /** @type {Map<string,Song>} */ let byPath = new Map();
   /** @type {DeckState} */ let deck = { decks: { 1: null, 2: null }, follow: 1 };
-  const f = { range: 4, halfDouble: true, genre: -1 };
+  const f = { range: 4, halfDouble: true, genre: '' };
+  /** @type {string[]} */ let genres = [];
   let move = 'same', view = 'list', hint = HINT, chosen = '', sure = '', turn = 0;
 
   /** Serato does not say which deck is playing, so any deck with a song may be. @param {1|2} d */
@@ -46,7 +47,7 @@ export function createStrip(root, bridge) {
   function row(m) {
     const notes = [m.semitones ? `${m.semitones > 0 ? '+1' : '−1'} semitone` : '', m.times === 2 ? 'double time' : m.times === 0.5 ? 'half time' : ''].filter(Boolean);
     const { path } = m.song;
-    return `<div class="row${chosen === path ? ' chosen' : ''}" draggable="true" data-path="${esc(path)}">${btn(`select:${path}`, null, `<span class="bpm n">${bpm(m.song.bpm)}</span><span class="cut"><div class="cut">${esc(m.song.title)}</div><div class="cut mute">${esc([...notes, m.song.artist || 'Unknown artist'].join(' · '))}</div></span><span class="n mute">${percent(m.tempo)}</span>`,
+    return `<div class="row${chosen === path ? ' chosen' : ''}" draggable="true" data-path="${esc(path)}">${btn(`select:${path}`, null, `<span class="bpm n">${bpm(m.song.bpm)}</span><span class="cut"><div class="cut">${esc(m.song.title)}</div><div class="cut mute">${esc([...notes, m.song.artist || 'Unknown artist'].join(' · '))}</div>${f.genre ? '' : `<div class="cut tag">${esc(m.song.genres[0])}</div>`}</span><span class="n mute">${percent(m.tempo)}</span>`,
       `class="pick" title="${esc(`${m.song.title} – ${m.song.artist}`)}"`)}${loadCell(path)}</div>`;
   }
   /** @param {string} path */
@@ -55,16 +56,28 @@ export function createStrip(root, bridge) {
     if (d) return `<div class="load">${btn(`load${d}:${path}`, null, `Replace<br>deck ${d}?`, 'class="sure"')}</div>`;
     return `<div class="load">${[1, 2].map(n => btn(`load${n}:${path}`, null, String(n), `class="n" title="Load on deck ${n}" aria-label="Load on deck ${n}"`)).join('')}</div>`;
   }
+  /** All, the genre of the song on the deck, the chosen one, and the full list. @param {Song} cur */
+  function genreBar(cur) {
+    const own = cur.genres[0], names = f.genre && f.genre !== own ? [own, f.genre] : [own];
+    return `<div class="genres">${btn('genre:', !f.genre, 'All')}${names.map(g => btn(`genre:${g}`, f.genre === g, esc(g), `class="cut" title="${esc(`Only songs in ${g}`)}"`)).join('')}${btn('genres', null, 'Genres ›', 'class="more"')}</div>`;
+  }
   function listView() {
     const cur = songOn(deck.follow);
     if (!cur) return `<div class="list"><p class="empty">Play a song in Serato and its matches show up here. You can also choose one with the magnifier.</p></div>`;
     const moves = movesFrom(cur), all = moves.map(m => findMatches(songs, cur, m, f));
     const i = Math.max(0, moves.findIndex(m => m.id === move)), found = all[i];
+    const rest = f.range === ANY ? 0 : findMatches(songs, cur, moves[i], { ...f, range: ANY }).length - found.length;
     return `<div class="moves">${moves.map((m, j) => btn(`move:${m.id}`, i === j, `<b>${m.shift ? '±1' : m.n + m.l}</b><span class="n mute">${all[j].length}</span><i class="mute">${m.label}</i>`, `style="${keyStyle(m)}"`)).join('')}</div>
-      <div class="filters"><div class="range">${[2, 4, 8].map(r => btn(`range:${r}`, f.range === r, `±${r}%`, 'class="n" title="BPM range"')).join('')}</div>${btn('half', f.halfDouble, '½ 2×', 'title="Include half time and double time"')}${btn('genres', null, f.genre < 0 ? 'All genres' : GENRES[f.genre], 'class="genre cut"')}</div>
-      <div class="list">${found.slice(0, LIMIT).map(row).join('') || '<p class="empty">No songs here. Try a wider BPM range or another genre.</p>'}${found.length > LIMIT ? `<p class="empty">Closest ${LIMIT} of ${found.length}.</p>` : ''}</div>`;
+      <div class="filters"><div class="range">${[2, 4, 8, ANY].map(r => btn(`range:${r}`, f.range === r, r === ANY ? 'Any BPM' : `±${r}%`, 'class="n" title="How far the tempo can be"')).join('')}</div>${btn('half', f.halfDouble, '½ 2×', 'title="Include half time and double time"')}</div>${genreBar(cur)}
+      <div class="list">${found.slice(0, LIMIT).map(row).join('') || '<p class="empty">No songs here. Try a wider BPM range or another genre.</p>'}${found.length > LIMIT ? `<p class="empty">Closest ${LIMIT} of ${found.length}.</p>` : ''}${rest > 0 ? btn(`range:${ANY}`, null, `Show ${rest} more with a bigger tempo change`, 'class="wider"') : ''}</div>`;
   }
-  const genreView = () => `${btn('back', null, '‹ Back', 'class="back"')}<div class="list">${['All genres', ...GENRES].map((g, i) => btn(`genre:${i - 1}`, f.genre === i - 1, `<span></span><span>${g}</span>`, 'class="row"')).join('')}</div>`;
+  function genreView() {
+    const cur = songOn(deck.follow), m = cur && (movesFrom(cur).find(x => x.id === move) ?? movesFrom(cur)[1]);
+    /** @param {string} genre */
+    const count = genre => (cur && m ? findMatches(songs, cur, m, { ...f, genre }).length : 0);
+    const title = m ? `Songs that fit in ${m.shift ? '±1 semitone' : m.n + m.l}` : 'Genres';
+    return `<div class="head">${btn('back', null, '‹ Back', 'class="back"')}<span class="mute">${title}</span></div><div class="list">${['', ...genres].map(g => btn(`genre:${g}`, f.genre === g, `<span class="cut">${esc(g || 'All genres')}</span><span class="n mute">${count(g)}</span>`, 'class="row big"')).join('')}</div>`;
+  }
   function render(keep = false) {
     const top = keep ? root.querySelector('.list')?.scrollTop ?? 0 : 0;
     root.innerHTML = `${deckRow(1)}${deckRow(2)}${view === 'list' ? listView() : genreView()}<div class="foot cut" role="status">${esc(hint)}</div>`;
@@ -111,7 +124,7 @@ export function createStrip(root, bridge) {
     if (name === 'range') f.range = Number(arg);
     if (name === 'half') f.halfDouble = !f.halfDouble;
     if (name === 'genres') view = 'genres';
-    if (name === 'genre') { f.genre = Number(arg); view = 'list'; }
+    if (name === 'genre') { f.genre = arg; view = 'list'; }
     if (name === 'back') view = 'list';
     render();
   });
@@ -122,7 +135,10 @@ export function createStrip(root, bridge) {
   render();
   return {
     /** @param {Song[]} list */
-    setSongs(list) { songs = list; byPath = new Map(list.map(s => [s.path.toLowerCase(), s])); render(true); },
+    setSongs(list) {
+      songs = list; genres = [...new Set(list.flatMap(s => s.genres))].sort((a, b) => Number(a === NO_CRATE) - Number(b === NO_CRATE) || a.localeCompare(b));
+      if (!genres.includes(f.genre)) f.genre = '';
+      byPath = new Map(list.map(s => [s.path.toLowerCase(), s])); render(true); },
     /** @param {DeckState} d */
     setDecks(d) {
       const same = songOn(deck.follow)?.path === byPath.get((d.decks[d.follow] ?? '').toLowerCase())?.path;

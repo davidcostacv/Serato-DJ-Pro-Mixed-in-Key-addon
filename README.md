@@ -71,9 +71,9 @@ If the deck already has a song, Key Mixer asks before replacing it. Press the bu
 
 ## The other buttons
 
-- **±2%, ±4%, ±8%**: how far the tempo can be from your song.
+- **±2%, ±4%, ±8%, Any BPM**: how far the tempo can be from your song. If songs are left out, the end of the list says how many.
 - **½ 2×**: also shows songs at half or double the tempo, such as 70 with 140.
-- **All genres**: shows only one genre.
+- **All, Reggaeton, Genres**: show every genre, only the genre of the song on your deck, or one you pick. The genres are your Serato crates. If you have no crates, they come from the genre tag in each song.
 - **The deck rows at the top**: click one to match songs to that deck.
 - **The magnifier**: pick a song by hand to see what mixes with it.
 - **Mix in key**, at the bottom right: hides the strip or brings it back.
@@ -83,7 +83,7 @@ To close the program, right-click its icon next to the Windows clock and choose 
 ## If something goes wrong
 
 - **The strip is not there.** It hides when Serato is minimized or covered. Bring Serato to the front, then press **Mix in key**.
-- **A song is missing.** Check that it has a key and a BPM in Serato, and that its drive is connected. Try ±8% too.
+- **A song is missing.** Try **All** and **Any BPM** first. Then check that it has a key and a BPM in Serato, and that its drive is connected.
 - **"Serato did not load it."** Serato may be locking a deck that is playing. Stop the deck, or check that setting in Serato.
 - **It matches the wrong deck.** It follows the last song you loaded, because Serato does not say which deck is playing. Click the deck you want at the top of the strip.
 - **Anything else.** Look at `%APPDATA%\Key Mixer\key-mixer.log`.

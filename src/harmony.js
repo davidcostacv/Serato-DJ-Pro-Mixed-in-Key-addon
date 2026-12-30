@@ -1,10 +1,10 @@
 /** Harmonic matching. Pure logic, used by the window and by the tests. */
 
 /**
- * @typedef {{id:number,path:string,title:string,artist:string,n:number,l:'A'|'B',bpm:number,genre:number,group:string}} Song
+ * @typedef {{id:number,path:string,title:string,artist:string,n:number,l:'A'|'B',bpm:number,genres:string[],group:string}} Song `genres` starts with the main one
  * @typedef {{id:string,n:number,l:'A'|'B',label:string,shift:boolean}} Move
  * @typedef {{song:Song,tempo:number,times:number,semitones:number}} Match
- * @typedef {{range:number,halfDouble:boolean,genre:number}} Filters
+ * @typedef {{range:number,halfDouble:boolean,genre:string}} Filters an empty genre means all
  */
 
 const MINOR = ['Abm', 'Ebm', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm', 'Am', 'Em', 'Bm', 'F#m', 'C#m'];
@@ -12,9 +12,11 @@ const MAJOR = ['B', 'F#', 'C#', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E'];
 /** Other spellings of the same key. @type {Record<string,string>} */
 const SAME = { 'G#': 'Ab', 'D#': 'Eb', 'A#': 'Bb', Gb: 'F#', Db: 'C#', Cb: 'B' };
 
-export const GENRES = ['Latin', 'Hip hop', 'Electronic', 'Pop', 'Rock / alternative', 'R&B', 'Other'];
+export const NO_CRATE = 'No crate';
+/** For libraries without crates. */
+const GENRES = ['Reggaeton', 'Latin', 'Hip hop', 'Electronic', 'Pop', 'Rock / alternative', 'R&B', 'Other'];
 const GENRE_TESTS = [
-  /latin|латин|reggaeton/, /hip.?hop|\brap\b|хип/, /electr|электр|dance|танц|house|techno|техно/,
+  /reggaeton|реггетон/, /latin|латин/, /hip.?hop|\brap\b|хип/, /electr|электр|dance|танц|house|techno|техно/,
   /pop|поп/, /rock|altern|рок|альтерн/, /r&b/,
 ];
 
@@ -33,7 +35,7 @@ export function parseKey(text) {
 /** @param {string|null} text */
 export function genreOf(text) {
   const i = GENRE_TESTS.findIndex(r => r.test((text ?? '').toLowerCase()));
-  return i < 0 ? GENRES.length - 1 : i;
+  return GENRES[i < 0 ? GENRES.length - 1 : i];
 }
 
 /** Same title and main artist means the same song, even in two folders. @param {string} title @param {string} artist */
@@ -85,7 +87,7 @@ export function findMatches(songs, current, move, f) {
   const found = [];
   for (const song of songs) {
     if (song.l !== move.l || song.group === current.group) continue;
-    if (f.genre >= 0 && song.genre !== f.genre) continue;
+    if (f.genre && !song.genres.includes(f.genre)) continue;
     const semitones = move.shift ? semitoneTo(song.n, move.n) : 0;
     if (move.shift ? !semitones : song.n !== move.n) continue;
     const t = tempoTo(current.bpm, song.bpm, f.halfDouble);

@@ -39,10 +39,17 @@ test('library skips unplugged drives and songs without key or BPM; history gives
      ('audio',0,4,'M/a.mp3','a.mp3','A','Z','Fm',128,'Pop'),('audio',0,2,'Users/b.mp3','b.mp3','','','C',90,null),
      ('audio',0,3,'c.mp3','c.mp3','C','','Fm',128,''),('audio',0,4,'d.mp3','d.mp3','D','','',128,''),
      ('audio',0,4,'e.mp3','e.mp3','E','','Fm',null,'');
+    create table container(id,parent_id,name);
+    insert into container values (5,0,'Serato Library root'),(6,0,'Stems root'),(20,5,'Party'),(21,5,'M'),(22,21,'Inside'),(23,6,'Hidden');
+    create table location_container(id,container_id);
+    insert into location_container values (1,20),(2,21),(3,22),(4,23);
+    create table container_asset(asset_id,location_container_id);
+    insert into container_asset values (1,1),(1,2),(1,3),(1,4),(1,1);
     create table history_entry(deck,location_id,portable_id,start_time,end_time);
     insert into history_entry values ('1',4,'M/a.mp3',100,-1),('2',4,'old.mp3',100,120),('2',2,'Users/b.mp3',10,-1);`);
   db.close();
   assert.deepEqual(readLibrary(file).map(s => [s.path, s.title]), [['D:/M/a.mp3', 'A'], ['C:/Users/b.mp3', 'b']]);
+  assert.deepEqual(readLibrary(file).map(s => s.genres), [['M', 'Party', 'Inside'], ['No crate']], 'the crate named like the folder goes first');
   assert.deepEqual(readHistory(file, 50000), [{ deck: 1, path: 'D:/M/a.mp3', at: 100000 }]);
 });
 test('decks follow the newest song and ignore the same start reported twice', () => {
