@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseKey, movesFrom, semitoneTo, tempoTo, findMatches, groupOf, genreOf, sameRecording } from '../src/harmony.js';
+
+/** @param {string} key @param {number} bpm @param {string} [title] @param {string} [artist] */
+const song = (key, bpm, title = key + bpm, artist = 'X') => ({
+  id: 1, path: `D:/${title}.mp3`, title, artist, bpm, genre: 0, group: groupOf(title, artist),
+  .../** @type {{n:number,l:'A'|'B'}} */ (parseKey(key)),
+});
+const all = { range: 4, halfDouble: true, genre: -1 };
+/** @param {string} id @param {ReturnType<typeof song>} cur */
+const move = (id, cur) => /** @type {import('../src/harmony.js').Move} */ (movesFrom(cur).find(m => m.id === id));
+
+test('reads the keys Serato writes', () => {
+  assert.deepEqual(parseKey('Fm'), { n: 4, l: 'A' });
+  assert.deepEqual(parseKey('C#m'), { n: 12, l: 'A' });
+  assert.deepEqual(parseKey('G#m'), { n: 1, l: 'A' });
+  assert.deepEqual(parseKey('Db'), { n: 3, l: 'B' });
+  assert.deepEqual(parseKey('08A'), { n: 8, l: 'A' });
+  assert.equal(parseKey(''), null);
+  assert.equal(parseKey(null), null);
+});
+test('4A offers 3A, 4A, 5A, 4B, 6A', () => {
+  assert.deepEqual(movesFrom({ n: 4, l: 'A' }).slice(0, 5).map(m => m.n + m.l), ['3A', '4A', '5A', '4B', '6A']);
+});
+test('the wheel wraps', () => {
+  assert.deepEqual(movesFrom({ n: 12, l: 'B' }).slice(0, 5).map(m => m.n + m.l), ['11B', '12B', '1B', '12A', '2B']);
+});
+test('Em plus one semitone is Fm, F#m minus one is Fm', () => {
+  assert.equal(semitoneTo(9, 4), 1);
+  assert.equal(semitoneTo(11, 4), -1);
+  assert.equal(semitoneTo(4, 4), 0);
+});
+test('tempo counts half and double time only when asked', () => {
+  assert.deepEqual(tempoTo(172, 86, true), { tempo: 0, times: 2 });
+  assert.equal(tempoTo(172, 86, false).tempo, 100);
+  assert.equal(tempoTo(70, 140, true).times, 0.5);
+});
+test('matches are in range, closest first, without the current song or copies', () => {
+  const cur = song('Fm', 128, 'Now');
+  const lib = [cur, song('Fm', 131), song('Fm', 128), song('Fm', 140), song('Cm', 128),
+    { ...song('Fm', 128), path: 'C:/copy.mp3' }, { ...cur, path: 'C:/other-copy.mp3' }];
+  assert.deepEqual(findMatches(lib, cur, move('same', cur), all).map(m => m.song.bpm), [128, 131]);
+});
+test('shift finds both neighbours with the right direction', () => {
+  const cur = song('Fm', 128);
+  const got = findMatches([song('Em', 128), song('F#m', 128), song('Gm', 128)], cur, move('shift', cur), all);
+  assert.deepEqual(got.map(m => [m.song.n, m.semitones]), [[9, 1], [11, -1]]);
+});
+test('another version of a song is not the same recording', () => {
+  const a = song('Fm', 100.38, 'No Buses', 'Arctic Monkeys');
+  assert.equal(sameRecording(a, { ...a, id: 2, path: 'C:/copy.mp3', bpm: 100.4 }), true);
+  assert.equal(sameRecording(a, song('Fm', 202.67, 'No Buses', 'Arctic Monkeys')), false);
+  assert.equal(sameRecording(a, song('Ab', 100.38, 'No Buses', 'Arctic Monkeys')), false);
+});
+test('genres group across languages', () => {
+  assert.equal(genreOf('Rap/Hip Hop/Latin Music'), 0);
+  assert.equal(genreOf('Электронная музыка'), 2);
+  assert.equal(genreOf(null), 6);
+});

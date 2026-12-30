@@ -1,0 +1,28 @@
+{
+  "name": "serato-key-mixer",
+  "productName": "Key Mixer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "typecheck": "tsc -p .",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "build": "electron-packager . \"Key Mixer\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --no-asar --icon=assets/icon.ico --ignore=^/mockups --ignore=^/probe --ignore=^/test --ignore=^/dist --ignore=^/docs"
+  },
+  "dependencies": {
+    "koffi": "^3.6.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
+  }
+}
