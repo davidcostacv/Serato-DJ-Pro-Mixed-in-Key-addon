@@ -1,16 +1,100 @@
 # Serato DJ Pro Mixed in Key addon
 
-A strip that floats over Serato DJ Pro and lists the songs that mix in key with the one playing.
+Key Mixer is a small window that sits on top of Serato DJ Pro. It looks at the song on your deck and shows which songs **from your own library** mix well with it, by key and by tempo. One click finds a song in Serato, and another loads it.
+
 ![Key Mixer over Serato DJ Pro](docs/screenshots/glass-serato.jpg)
 
-It only reads Serato's library, history and log. It never writes to them.
+## Why key matters
 
-- `npm install`: first time only. Needs Windows, Node.js and Serato DJ Pro 4
-- `npm start`: run it
+Every song has a musical key. Two songs in keys that fit sound smooth together. Two that don't can clash, even when the beats line up.
+
+DJs write keys as a number from 1 to 12 and a letter, such as `8A`. The numbers go around like a clock. You can mix a song with:
+
+- the same key: `8A` with `8A`
+- one number up or down: `8A` with `7A` or `9A`
+- the same number with the other letter: `8A` with `8B`
+
+Key Mixer finds those songs for you.
+
+## What you need
+
+- Windows 11. Other versions have not been tested.
+- Serato DJ Pro 4. It was made and tested with 4.0.10.
+- Songs that Serato has analyzed, so they have a **key** and a **BPM**. Songs without them do not show up.
+- Serato's normal keyboard shortcuts. Key Mixer uses them to find and load songs.
+- [Node.js](https://nodejs.org) 24 or newer, to install it.
+
+A DJ controller is optional.
+
+## Install
+
+1. Install [Node.js](https://nodejs.org) with its normal options.
+2. On this page, press the green **Code** button, then **Download ZIP**. Right-click the ZIP and choose **Extract All**.
+3. Open the extracted folder, the one with `package.json` in it. Click the address bar, type `cmd` and press Enter. A black window opens.
+4. Type this and press Enter. It downloads what the program needs. A few lines that say `warn` are normal.
+
+   ```
+   npm install
+   ```
+
+5. Then type this, which makes the program:
+
+   ```
+   npm run build
+   ```
+
+6. Open `dist\Key Mixer-win32-x64\Key Mixer.exe`. To have it at hand, right-click it and make a shortcut.
+
+## Your first mix
+
+1. **Open Serato and Key Mixer**, in any order. The strip shows up at the bottom right of Serato.
+2. **Load a song** on a deck, the way you always do. In about a second it appears at the top of the strip with its BPM and key.
+3. **Pick how you want to move.** Each box shows a key and how many of your songs fit:
+
+   | Box | What it does |
+   |---|---|
+   | Same key | The safest mix |
+   | Calmer | One number down, a little less energy |
+   | Lifts | One number up, a little more energy |
+   | Brighter or Darker | Same number, other letter: changes the mood |
+   | Energy jump | Two numbers up, a bigger change |
+   | Shift key | Songs that fit if you move their key by one semitone. You need a key shift tool, such as Serato's Pitch 'n Time |
+
+4. **Choose a song** from the list. The closest tempo comes first. The percentage is how much its tempo has to change.
+5. **Load it.** You can do it two ways:
+   - Press **1** or **2** next to the song to load it on that deck.
+   - Click the song's name. Serato selects it, and you load it with your controller.
+
+If the deck already has a song, Key Mixer asks before replacing it. Press the button again to confirm.
+
+![The question before replacing a song](docs/screenshots/glass-replace-preview.png)
+
+## The other buttons
+
+- **±2%, ±4%, ±8%**: how far the tempo can be from your song.
+- **½ 2×**: also shows songs at half or double the tempo, such as 70 with 140.
+- **All genres**: shows only one genre.
+- **The deck rows at the top**: click one to match songs to that deck.
+- **The magnifier**: pick a song by hand to see what mixes with it.
+- **Mix in key**, at the bottom right: hides the strip or brings it back.
+
+To close the program, right-click its icon next to the Windows clock and choose **Quit Key Mixer**.
+
+## If something goes wrong
+
+- **The strip is not there.** It hides when Serato is minimized or covered. Bring Serato to the front, then press **Mix in key**.
+- **A song is missing.** Check that it has a key and a BPM in Serato, and that its drive is connected. Try ±8% too.
+- **"Serato did not load it."** Serato may be locking a deck that is playing. Stop the deck, or check that setting in Serato.
+- **It matches the wrong deck.** It follows the last song you loaded, because Serato does not say which deck is playing. Click the deck you want at the top of the strip.
+- **Anything else.** Look at `%APPDATA%\Key Mixer\key-mixer.log`.
+
+## Is it safe for my library?
+
+Key Mixer only reads Serato's files and never writes to them. To find and load songs it presses Serato's own shortcuts, and only while Serato is in front. It uses your clipboard for a moment to search, then puts back what you had copied.
+
+## For developers
+
+- `npm start`: runs it without building
 - `npm run check`: types, lint and tests
-- `npm run build`: makes `dist/Key Mixer-win32-x64/Key Mixer.exe`
 
-Deck detection reads Serato's log first (about one second) and its history second.
-Errors and detections go to `%APPDATA%/Key Mixer/key-mixer.log`.
-
-The program is called Key Mixer. It is not made by or connected to Serato or Mixed In Key.
+Not made by or connected to Serato or Mixed In Key.
