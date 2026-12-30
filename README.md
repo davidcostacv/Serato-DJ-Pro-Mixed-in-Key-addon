@@ -61,6 +61,8 @@ To have it at hand, right-click `Key Mixer.exe` and make a shortcut.
    | Energy jump | Two numbers up, a bigger change |
    | Shift key | Songs that fit if you move their key by one semitone. You need a key shift tool, such as Serato's Pitch 'n Time |
 
+   ![All keys, showing only one genre](docs/screenshots/all-keys.png)
+
 4. **Choose a song** from the list. The closest tempo comes first. The percentage is how much its tempo has to change.
 5. **Load it.** You can do it two ways:
    - Press **1** or **2** next to the song to load it on that deck.
