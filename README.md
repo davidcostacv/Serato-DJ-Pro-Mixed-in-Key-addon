@@ -1,5 +1,7 @@
 # Serato DJ Pro Mixed in Key addon
 
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/costa69420)
+
 **Key Mixer helps you mix in key.** It is a small window that sits on top of Serato DJ Pro and tells you which of your own songs sound good after the one on your deck.
 
 ![Key Mixer over Serato DJ Pro](docs/screenshots/glass-serato.jpg)
@@ -89,6 +91,10 @@ To close the program, right-click its icon next to the Windows clock and choose 
 ## Is it safe for my library?
 
 Key Mixer only reads Serato's files and never writes to them. To find and load songs it presses Serato's own shortcuts, and only while Serato is in front. It uses your clipboard for a moment to search, then puts back what you had copied.
+
+## Support the project
+
+Key Mixer is free. If it helps your mixes, you can [donate with PayPal](https://paypal.me/costa69420).
 
 ## For developers
 
